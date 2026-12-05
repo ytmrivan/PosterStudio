@@ -1,6 +1,5 @@
 import Foundation
 import SwiftUI
-import UniformTypeIdentifiers
 
 @MainActor
 final class WallpaperLibrary: ObservableObject {
@@ -23,30 +22,21 @@ final class WallpaperLibrary: ObservableObject {
     }
 
     func importFiles(_ urls: [URL]) {
+        var failures: [String] = []
         for source in urls {
             let hasAccess = source.startAccessingSecurityScopedResource()
-            defer {
-                if hasAccess { source.stopAccessingSecurityScopedResource() }
-            }
+            defer { if hasAccess { source.stopAccessingSecurityScopedResource() } }
 
             do {
-                let ext = source.pathExtension.isEmpty ? "file" : source.pathExtension.lowercased()
-                let destinationName = "\(UUID().uuidString).\(ext)"
+                let ext = source.pathExtension.lowercased()
+                let kind = Self.kind(for: ext)
+                guard kind != .other || ext == "tendies" else {
+                    throw ImportFailure.unsupportedType
+                }
+                let safeExtension = ext.isEmpty ? "file" : ext
+                let destinationName = "\(UUID().uuidString).\(safeExtension)"
                 let destination = filesURL.appendingPathComponent(destinationName)
                 try FileManager.default.copyItem(at: source, to: destination)
-
-                let kind: WallpaperKind
-                switch ext {
-                case "jpg", "jpeg", "png", "heic", "webp":
-                    kind = .image
-                case "mov", "mp4", "m4v":
-                    kind = .video
-                case "tendies":
-                    kind = .tendies
-                default:
-                    kind = .other
-                }
-
                 let item = WallpaperItem(
                     name: source.deletingPathExtension().lastPathComponent,
                     filename: destinationName,
@@ -54,9 +44,25 @@ final class WallpaperLibrary: ObservableObject {
                 )
                 items.insert(item, at: 0)
             } catch {
-                importError = "Не удалось импортировать \(source.lastPathComponent): \(error.localizedDescription)"
+                failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
             }
         }
+        save()
+        if !failures.isEmpty {
+            importError = failures.joined(separator: "\n")
+        }
+    }
+
+    func toggleFavorite(_ item: WallpaperItem) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[index].isFavorite.toggle()
+        save()
+    }
+
+    func rename(_ item: WallpaperItem, to newName: String) {
+        let trimmed = newName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[index].name = trimmed
         save()
     }
 
@@ -66,6 +72,19 @@ final class WallpaperLibrary: ObservableObject {
         save()
     }
 
+    private static func kind(for ext: String) -> WallpaperKind {
+        switch ext {
+        case "jpg", "jpeg", "png", "heic", "heif", "webp", "gif", "tif", "tiff", "bmp":
+            return .image
+        case "mov", "mp4", "m4v":
+            return .video
+        case "tendies":
+            return .tendies
+        default:
+            return .other
+        }
+    }
+
     private func load() {
         guard let data = try? Data(contentsOf: metadataURL),
               let decoded = try? JSONDecoder().decode([WallpaperItem].self, from: data) else { return }
@@ -73,7 +92,18 @@ final class WallpaperLibrary: ObservableObject {
     }
 
     private func save() {
-        guard let data = try? JSONEncoder().encode(items) else { return }
-        try? data.write(to: metadataURL, options: .atomic)
+        do {
+            let data = try JSONEncoder().encode(items)
+            try data.write(to: metadataURL, options: .atomic)
+        } catch {
+            importError = "Не удалось сохранить медиатеку: \(error.localizedDescription)"
+        }
+    }
+}
+
+private enum ImportFailure: LocalizedError {
+    case unsupportedType
+    var errorDescription: String? {
+        "Этот формат пока не поддерживается. Можно импортировать изображения, видео и .tendies."
     }
 }
