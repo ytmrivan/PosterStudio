@@ -1,30 +1,31 @@
 # Poster Studio
 
-A starter iOS app for organizing wallpaper assets on iPhone.
+**Poster Studio** is a native SwiftUI iOS app for managing a personal wallpaper collection on iPhone.
 
-## Current features
-
-- Import images and videos from the Files app
-- Import and locally store `.tendies` files
-- Image and video preview
-- Local library with delete support
-- No account or cloud upload
-
-## Important limitation
-
-`.tendies` files are currently stored as files only. This project does **not** install or activate PosterBoard wallpapers, modify the system, or bypass iOS security protections. Applying system-level wallpapers requires a supported Apple API or a separately verified compatible method.
+## Implemented
+- Import supported images, videos and `.tendies` files from the Files app
+- Store imported originals locally on the device
+- Grid library with image thumbnails and video/file type indicators
+- Search by name and filters for photos, videos, Tendies and favorites
+- Persistent favorites
+- Rename library entries without changing the original file
+- Preview images and play imported videos
+- Share/export the original imported file
+- Delete imported files
+- Backward-compatible library metadata decoding
 
 ## Open in Xcode
-
-1. Open `PosterStudio.xcodeproj` in Xcode on a Mac.
+1. On a Mac, open `PosterStudio/PosterStudio.xcodeproj`.
 2. Select the `PosterStudio` target.
-3. Set a unique Bundle Identifier.
-4. Choose your Apple development team under **Signing & Capabilities**.
-5. Connect your iPhone 13 and select it as the run destination.
-6. Build and run.
+3. Set a unique Bundle Identifier and choose your Apple Development Team.
+4. Select an iPhone simulator or your iPhone 13 and build/run.
 
-The deployment target is iOS 17.0. The project has not yet been built or tested against iOS 27.3 Beta (24C5058a).
+Minimum deployment target: iOS 17.0.
 
-## GitHub
+## Important limitations
+- The `.tendies` extension is recognized and the file is stored unchanged. Its internal format has not yet been identified, so parsing or applying it is not implemented. A real sample file and its format/source are needed.
+- iOS does not expose a public API for an ordinary third-party app to silently apply arbitrary video/live wallpapers as system wallpapers. The app provides local management and preview rather than claiming unsupported system integration.
+- A macOS GitHub Actions workflow builds the project for the iOS Simulator. A successful simulator build is not a substitute for testing on a physical iPhone.
 
-Create a new repository named `PosterStudio`, then add and push these project files. Do not commit personal signing credentials or provisioning profiles.
+## Privacy
+Imported files and library metadata stay in the app's local Documents directory. No account or cloud upload is implemented.
