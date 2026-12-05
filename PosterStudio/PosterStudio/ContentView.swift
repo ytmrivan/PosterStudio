@@ -325,7 +325,7 @@ private struct WallpaperDetailView: View {
             VStack(spacing: 16) {
                 Group {
                     if item.kind == .image {
-                        ImageThumbnail(url: library.fileURL(for: item))
+                        ImageDetailPreview(url: library.fileURL(for: item))
                             .frame(maxHeight: 470)
                     } else if item.kind == .video {
                         VideoPlayer(player: AVPlayer(url: library.fileURL(for: item)))
@@ -393,5 +393,22 @@ private struct WallpaperDetailView: View {
                 Text("Изменится название в медиатеке, сам файл останется прежним.")
             }
         }
+    }
+}
+
+private struct ImageDetailPreview: View {
+    let url: URL
+
+    var body: some View {
+        Group {
+            if let image = UIImage(contentsOfFile: url.path) {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+            } else {
+                ContentUnavailableView("Не удалось открыть изображение", systemImage: "photo")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: 470)
     }
 }
